@@ -10,3 +10,5 @@ Public hosting for Best Expats Cover display, video and native ad creatives, so 
 - `brand/`: official logo and country logos from my.bestexpatscover.com
 
 File URL pattern: `https://raw.githubusercontent.com/richardfedes89/bec-creatives/main/<path>`
+- `meta/images/`: Meta (Facebook/Instagram) creatives, 1:1, 4:5 and 9:16, generic angles and `countries/<country>/`
+- Videos are MP4 (H.264/AAC, with music) plus WebM copies
