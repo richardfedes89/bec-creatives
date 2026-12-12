@@ -1,0 +1,47 @@
+name: Sync microsite loader (BEC fallback)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-micro-loader.yml"
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download loader.js from the platform CDN
+        run: |
+          mkdir -p fallback
+          curl -fsSL --retry 3 \
+            "https://d39ion77s0ucuz.cloudfront.net/in-microsite/loader.js" \
+            -o fallback/micro-loader.tmp
+          # Only accept it if it really is the loader (guards against error pages)
+          if grep -q "_micro" fallback/micro-loader.tmp && [ "$(wc -c < fallback/micro-loader.tmp)" -gt 50000 ]; then
+            mv fallback/micro-loader.tmp fallback/micro-loader.js
+          else
+            echo "Downloaded file doesn't look like loader.js - keeping the previous copy"
+            rm -f fallback/micro-loader.tmp
+            exit 1
+          fi
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fallback/micro-loader.js
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            git commit -m "Update fallback/micro-loader.js"
+            git push
+            # Clear jsDelivr's cache so the new copy is served straight away
+            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/fallback/micro-loader.js" || true
+          fi
